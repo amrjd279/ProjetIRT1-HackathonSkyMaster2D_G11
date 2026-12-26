@@ -1,0 +1,72 @@
+{
+ "difficulte": "moyen",
+ "facile": {
+  "niveau_max": 1,
+  "niveau": 1,
+  "pierre": -1,
+  "commence": false,
+  "or": 50,
+  "xp": 0,
+  "potions": 2,
+  "fragments": 0,
+  "arme": 0,
+  "rangs": {
+   "vie": 0,
+   "force": 0,
+   "cris": 0,
+   "recharge": 0
+  },
+  "pouvoirs": [],
+  "coffres": [],
+  "barrieres": [],
+  "termines": []
+ },
+ "moyen": {
+  "niveau_max": 2,
+  "niveau": 2,
+  "pierre": 0,
+  "commence": true,
+  "or": 84,
+  "xp": 5,
+  "potions": 3,
+  "fragments": 0,
+  "arme": 0,
+  "rangs": {
+   "vie": 0,
+   "force": 0,
+   "cris": 0,
+   "recharge": 0
+  },
+  "pouvoirs": [
+   "fus"
+  ],
+  "coffres": [
+   "1-1"
+  ],
+  "barrieres": [],
+  "termines": [
+   1
+  ]
+ },
+ "difficile": {
+  "niveau_max": 1,
+  "niveau": 1,
+  "pierre": -1,
+  "commence": false,
+  "or": 50,
+  "xp": 0,
+  "potions": 2,
+  "fragments": 0,
+  "arme": 0,
+  "rangs": {
+   "vie": 0,
+   "force": 0,
+   "cris": 0,
+   "recharge": 0
+  },
+  "pouvoirs": [],
+  "coffres": [],
+  "barrieres": [],
+  "termines": []
+ }
+}
