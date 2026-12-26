@@ -14,6 +14,13 @@ def get_player_start_pos(world_map, tile_size):
                     return (col_index * tile_size, row_index * tile_size)
         return (0, 0)
 
+def trouver(lettre):
+    """Position en pixels d'une lettre de la carte."""
+    for l, ligne in enumerate(world_map):
+        if lettre in ligne:
+            return (ligne.index(lettre) * tile_size, l * tile_size)
+    return (0, 0)
+
 class World:
     """
     QUI : Amr Jaddad
@@ -48,8 +55,8 @@ class World:
         self.gravity = 0.7
 
         try:
-            self._background = pygame.image.load(background_path)
-            self._background = pygame.transform.scale(self._background, (WIDTH, HEIGHT))
+            self._background = pygame.image.load(background_path).convert()
+            self._background = pygame.transform.smoothscale(self._background, (WIDTH + 400, HEIGHT))
         except:
             self._background = pygame.Surface((WIDTH, HEIGHT))
 
@@ -64,36 +71,26 @@ class World:
 
 
     def draw(self):
-        self.screen.blit(self._background, (0, 0))
         camera_x, camera_y = self.camera_position
+        avance = camera_x / max(1, self.rect.width - self.size[0])
+        self.screen.blit(self._background, (-400 * avance, 0))
         for tile in self.tiles:
-            adjusted_position = (tile.rect.x - camera_x, tile.rect.y - camera_y)
-            self.screen.blit(tile.image, adjusted_position)
-        
+            x = tile.rect.x - camera_x
+            if -tile_size < x < self.size[0]:
+                self.screen.blit(tile.image, (x, tile.rect.y - camera_y))
+
     def get_camera_position(self):
         return self.camera_position
         
 
-    def move_camera(self):
-            move_x = self.keyboard_move[0]
-            move_y = self.keyboard_move[1]
-            mouse_x, mouse_y = pygame.mouse.get_pos()
-            if mouse_x < 250 and mouse_y < 250:
-                move_x += -3
-                move_y += -3
-            elif mouse_x < 250 and mouse_y > self.size[1] - 250:
-                move_x += -3
-                move_y += 3
-            elif mouse_x > self.size[0] - 250 and mouse_y < 250:
-                move_x += 3
-                move_y += -3
-            elif mouse_x > self.size[0] - 250 and mouse_y > self.size[1] - 250:
-                move_x += 3
-                move_y += 3
-            max_camera_x = max(0, self.rect.width - self.size[0])
-            max_camera_y = max(0, self.rect.height - self.size[1])
-            self.camera_position[0] = self.clamp(self.camera_position[0] + move_x, 0, max_camera_x)
-            self.camera_position[1] = self.clamp(self.camera_position[1] + move_y, 0, max_camera_y)
-        
+    def move_camera(self, cible):
+        """La caméra suit la cible en douceur."""
+        max_x = self.rect.width - self.size[0]
+        max_y = self.rect.height - self.size[1]
+        but_x = self.clamp(cible.centerx - self.size[0] // 2, 0, max_x)
+        but_y = self.clamp(cible.centery - self.size[1] // 2, 0, max_y)
+        self.camera_position[0] += (but_x - self.camera_position[0]) * 0.1
+        self.camera_position[1] += (but_y - self.camera_position[1]) * 0.1
+
     def clamp(self, n, minn, maxn):
         return max(min(maxn, n), minn)

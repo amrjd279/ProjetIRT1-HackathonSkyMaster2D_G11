@@ -82,33 +82,11 @@ class Menucri:
             except:
                 continue
 
-    def selectionner_cri(self,mouse_buttons,id_cri_joueur):
-
-        """
-        Flavio Tamellini
-
-        21-05-2025
-
-        Cette fonction va permettre au joueur de séléctionner un cri parmis ceux qu'il a débloqué
-
-        Elle va avoir deux paramètres : 1) mouse_buttons qui va servir à enregister les bouttons préssés de la souris (surtout le clic gauche ici)
-                                        2) la liste d'id des cris du héros qui permet de savoir quels cris il débloqué ou non
-        Ne retourne rien
-
-        Peut aussi provoquer une erreur d'indexation si le joueur essaie de cliquer dans la zone d'un cri qu'il n'a pas encore débloqué
-        """
-
-        position_souris = pygame.mouse.get_pos()
+    def selectionner_cri(self, mouse_buttons, id_cri_joueur):
+        """Renvoie le numéro du cri cliqué, ou None."""
         if mouse_buttons[0]:
-            try:
-                if self.cris[0].rect_image.collidepoint(position_souris) and id_cri_joueur[0] in id_cri_joueur:
-                    print(self.cris[0].nom)
-                if self.cris[1].rect_image.collidepoint(position_souris) and id_cri_joueur[1] in id_cri_joueur:
-                    print(self.cris[1].nom)
-                if self.cris[2].rect_image.collidepoint(position_souris) and id_cri_joueur[2] in id_cri_joueur:
-                    print(self.cris[2].nom)
-                if self.cris[3].rect_image.collidepoint(position_souris) and id_cri_joueur[3] in id_cri_joueur:
-                    print(self.cris[3].nom)
-            except:
-                pass
+            for i, cri in enumerate(self.cris):
+                if i in id_cri_joueur and cri.rect_image.collidepoint(pygame.mouse.get_pos()):
+                    return i
         return None
+

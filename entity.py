@@ -13,6 +13,33 @@ class Entite:
         self._vitesse = 3
         self._etat = True
         self._position = position
+        self._vertical_speed = 0
+        self._au_sol = False
+        self._recul = 0
+
+    def bouger(self, dx, tiles):
+        """Avance, tombe, et s'arrête contre les blocs."""
+        dx += self._recul
+        self._recul = int(self._recul * 0.8)
+        self._rect.x = max(0, self._rect.x + dx)
+        for t in tiles:
+            if self._rect.colliderect(t.rect):
+                if dx > 0:
+                    self._rect.right = t.rect.left
+                else:
+                    self._rect.left = t.rect.right
+
+        self._vertical_speed = min(self._vertical_speed + 1, 20)
+        self._rect.y += self._vertical_speed
+        self._au_sol = False
+        for t in tiles:
+            if self._rect.colliderect(t.rect):
+                if self._vertical_speed > 0:
+                    self._rect.bottom = t.rect.top
+                    self._au_sol = True
+                else:
+                    self._rect.top = t.rect.bottom
+                self._vertical_speed = 0
 
 class Joueur(Entite, pygame.sprite.Sprite):
     def __init__(self,position):
@@ -51,7 +78,13 @@ class Joueur(Entite, pygame.sprite.Sprite):
         self._rect.topleft = position
 
         self._jumping = False
-        self._jump_speed = -16
+        self._jump_speed = -19
+        self._vitesse = 7
+        self._degats = 100
+        self._cri_choisi = 2
+        self._cri_pret = 0
+        self._cri_debut = -1000
+        self._epee_sound = pygame.mixer.Sound("assets/sounds/Sword_Woosh.mp3")
         self._jump_sound = pygame.mixer.Sound("assets/sounds/player_jump.mp3")
         self._gravity = 1
         self._vertical_speed = 0
@@ -71,7 +104,7 @@ class Joueur(Entite, pygame.sprite.Sprite):
         self._hit_time = 0
         self._hit_duration = 150
 
-        self._tab_pressed = False
+        self._e_pressed = False
 
     @property
     def vie(self):
@@ -102,47 +135,6 @@ class Joueur(Entite, pygame.sprite.Sprite):
         return self._liste_cri_joueur
 
 
-    def dash(self):
-        """
-        Amand Lucas - 20-05-2025
-        Fonction pour effectuer un dash dans la direction actuelle du joueur.
-
-        param self: l'instance de la classe Joueur
-        param dashing: booléen pour savoir si le joueur est en train de dash
-        param dash_start_time: le temps de début du dash
-        param dash_duration: la durée du dash
-        param dash_cooldown: le temps de recharge du dash
-        return: Aucun
-        """
-        self._dashing = True
-        self._dash_sound.play()
-        self._dash_start_time = pygame.time.get_ticks()
-        for i in range(50):
-            if self._direction == "left":
-                self._surface = self._dash_left
-                self._rect.move_ip(-self._vitesse, 0)
-                screen.blit(self._surface, self._rect)
-            elif self._direction == "right":
-                self._surface = self._dash_right
-                self._rect.move_ip(self._vitesse, 0)
-                screen.blit(self._surface, self._rect)
-
-    def sauter(self):
-        """
-        Amand Lucas - 20-05-2025
-        Fonction pour gérer le saut du joueur.
-        param self: l'instance de la classe Joueur
-        return: Aucun
-        """
-        if self._jumping:
-            self._rect.move_ip(0, self._vertical_speed)
-            self._vertical_speed += self._gravity
-            if self._rect.bottom >= resolution[1]:
-                self._rect.bottom = resolution[1]
-                self._jumping = False
-                self._vertical_speed = 0
-
-
     def attaque(self):
         """
         Amand Lucas - 20-05-2025
@@ -152,119 +144,81 @@ class Joueur(Entite, pygame.sprite.Sprite):
         return: Aucun
         """
         self._attacking = True
+        self._epee_sound.play()
         self._attacking_start_time = pygame.time.get_ticks()
         if self._direction == "left":
             self._surface = self._attack_left
         elif self._direction == "right":
             self._surface = self._attack_right
 
-    def prendre_degats(self, degats):
-        """
-        Amand Lucas - 21-05-2025
-        Fonction pour gérer les dégâts subis par le Joueur.
-        param self: l'instance de la classe Joueur
-        param degats: le montant de dégâts subis
-        return: Aucun
-        """
+    def prendre_degats(self, degats, sens=0):
+        now = pygame.time.get_ticks()
+        if now - self._hit_time < 400:   # invincible un court instant
+            return
         self._vie -= degats
+        self._recul = 14 * sens
         self._hit = True
-        self._hit_time = pygame.time.get_ticks()
+        self._hit_time = now
         if self._vie <= 0:
             self._etat = False
             self.kill()
 
-        
-
-    def update(self, keys, pnj=None):
-        """
-        Amand Lucas - 20-05-2025
-        Fonction pour mettre à jour l'état du joueur en fonction des touches pressées.
-        param self: l'instance de la classe Joueur
-        param keys: les touches pressées
-        return: Aucun
-        """
-        moving = False
+    def update(self, keys, pnj, tiles):
         now = pygame.time.get_ticks()
-        self.sauter()
+        dx = 0
+        if keys[pygame.K_q]:
+            dx = -self._vitesse
+            self._direction = "left"
+        if keys[pygame.K_d]:
+            dx = self._vitesse
+            self._direction = "right"
+        moving = dx != 0
 
         if keys[pygame.K_LSHIFT] and not self._dashing and now >= self._dash_cooldown:
-            self.dash()
-            moving = True  
+            self._dashing = True
+            self._dash_start_time = now
+            self._dash_sound.play()
+        if self._dashing:
+            dx = 20 if self._direction == "right" else -20
+            if now - self._dash_start_time >= self._dash_duration:
+                self._dashing = False
+                self._dash_cooldown = now + 1000
 
-        if keys[pygame.K_e] and pnj is not None and self._rect.colliderect(pnj._rect):
-            if not hasattr(self, "_e_pressed") or not self._e_pressed:
+        if keys[pygame.K_SPACE] and self._au_sol:
+            self._vertical_speed = self._jump_speed
+            self._jump_sound.play()
+        self.bouger(dx, tiles)
+
+        if keys[pygame.K_e] and self._rect.colliderect(pnj._rect):
+            if not self._e_pressed:
                 pnj.retirer_or(self)
-                self._e_pressed = True
+            self._e_pressed = True
         else:
             self._e_pressed = False
 
-        if keys[pygame.K_q]:
-            self._rect.move_ip(-self._vitesse, 0)
-            self._direction = "left"
-            moving = True
-
-        if keys[pygame.K_d]:
-            self._rect.move_ip(self._vitesse, 0)
-            self._direction = "right"
-            moving = True
-
-        if keys[pygame.K_SPACE] and not self._jumping:
-            self._jump_sound.play()
-            self._jumping = True
-            self._vertical_speed = self._jump_speed
-        
         if pygame.mouse.get_pressed()[0] and not self._attacking and now >= self._attacking_cooldown:
-            self._attacking = True
             self.attaque()
+        if self._attacking and now - self._attacking_start_time >= self._attacking_duration:
+            self._attacking = False
+            self._attacking_cooldown = now + 150
+        if self._hit and now - self._hit_time >= self._hit_duration:
+            self._hit = False
 
-
-        if self._attacking:
-            if now - self._attacking_start_time >= self._attacking_duration:
-                self._attacking = False
-                self._attacking_cooldown = now 
-            else:
-                return
-
-        if self._hit:
-            if now - self._hit_time < self._hit_duration:
-                if self._direction == "left":
-                    self._surface = self._hit_left
-                else:
-                    self._surface = self._hit_right
-                return
-            else:
-                self._hit = False
-
-        if moving:
-            if now - self._last_anim_time > self._anim_delay:
-                self._anim_index = (self._anim_index + 1) % 2
-                self._last_anim_time = now
-        else:
+        if not moving:
             self._anim_index = 0
+        elif now - self._last_anim_time > self._anim_delay:
+            self._anim_index = (self._anim_index + 1) % 2
+            self._last_anim_time = now
 
-        if self._dashing:
-            if now - self._dash_start_time >= self._dash_duration:
-                self._dashing = False
-                self._dash_cooldown = now + 3000 
-            else:
-                return
-
-        if not self._dashing:
-            if self._direction == "left":
-                self._surface = self._idle_left[self._anim_index]
-            else:
-                self._surface = self._idle_right[self._anim_index]
-
-
-        if self._rect.left < 0:
-            self._rect.left = 0
-        if self._rect.right > resolution[0]:
-            self._rect.right = resolution[0]
-        if self._rect.top <= 0:
-            self._rect.top = 0
-        if self._rect.bottom >= resolution[1]:
-            self._rect.bottom = resolution[1]
-    
+        gauche = self._direction == "left"
+        if self._hit:
+            self._surface = self._hit_left if gauche else self._hit_right
+        elif self._attacking:
+            self._surface = self._attack_left if gauche else self._attack_right
+        elif self._dashing:
+            self._surface = self._dash_left if gauche else self._dash_right
+        else:
+            self._surface = (self._idle_left if gauche else self._idle_right)[self._anim_index]
 
 class Pnj(pygame.sprite.Sprite):
     def __init__(self, position):
@@ -328,106 +282,73 @@ class Ennemi(Entite, pygame.sprite.Sprite):
         self.rect = self._rect
 
         self._drop_xp = random.randint(1, 5)
-        self._drop_gold = random.randint(1, 3)
+        self._drop_gold = random.randint(5, 15)
+        self._vie = 300
+        self._degats = 75
+        self._attacking = False
+        self._attacking_start_time = 0
+        self._ralenti_fin = 0
+        self._attack_left = pygame.transform.scale(pygame.image.load("assets/img/draugr_attack_left.png").convert_alpha(), (45, 64))
+        self._attack_right = pygame.transform.scale(pygame.image.load("assets/img/draugr_attack_right.png").convert_alpha(), (45, 64))
         
         self._hit = False
         self._hit_time = 0
         self._hit_duration = 150
 
 
-    def attaque(self, joueur):
-        """
-        Amand Lucas - 20-05-2025
-        Fonction pour gérer l'attaque de l'Ennemi.
-        param self: l'instance de la classe Joueur
-        param ennemi: l'ennemi ciblé
-        return: Aucun
-        """
-        self._attacking = True
-        self._attacking_start_time = pygame.time.get_ticks()
-        joueur.prendre_degats(self._degats)
-
-    def prendre_degats(self, degats):
-        
-        """
-        Amand Lucas - 21-05-2025
-        Fonction pour gérer les dégâts subis par l'ennemi.
-        param self: l'instance de la classe Ennemi
-        param degats: le montant de dégâts subis
-        return: Aucun
-        """
+    def prendre_degats(self, degats, sens=0):
+        now = pygame.time.get_ticks()
+        if now - self._hit_time < 400:   # invincible un court instant
+            return
         self._vie -= degats
+        self._recul = 14 * sens
         self._hit = True
-        self._hit_time = pygame.time.get_ticks()
+        self._hit_time = now
         if self._vie <= 0:
             self._etat = False
             self.kill()
 
-            
-    def seDeplacer(self):
-        """
-        Amand Lucas - 20-05-2025
-        Fonction pour gérer le mouvement de l'ennemi.
-        param self: l'instance de la classe Ennemi
-        return: Aucun
-        """
-        if self._direction == "left":
-            self._rect.move_ip(-self._vitesse, 0)
-            if self._rect.left <= 0:
-                self._rect.left = 0
-                self._direction = "right"
-        elif self._direction == "right":
-            self._rect.move_ip(self._vitesse, 0)
-            if self._rect.right >= resolution[0]:
-                self._rect.right = resolution[0]
-                self._direction = "left"
-
-
-    def gestion_collisions(player, ennemis):
-        """
-        Amand Lucas - 21-05-2025
-        Fonction pour gérer les collisions entre le joueur et les ennemis.
-        param player: l'instance de la classe Joueur
-        param ennemis: le groupe d'ennemis
-        return: Aucun
-        """
-        for e in ennemis:
-            screen.blit(e._surface, e._rect)
-            if player._rect.colliderect(e._rect):
-                if player._attacking:
-                    e.prendre_degats(player._degats)
-                else:
-                    e.attaque(player)
-
-
-    def update(self):
-        """
-        Amand Lucas - 20-05-2025
-        Fonction pour mettre à jour l'état de l'ennemi.
-        param self: l'instance de la classe Ennemi
-        return: Aucun
-        """
+    def update(self, joueur, tiles):
         now = pygame.time.get_ticks()
+        ecart_x = joueur._rect.centerx - self._rect.centerx
+        ecart_y = abs(joueur._rect.centery - self._rect.centery)
+        voit_joueur = abs(ecart_x) < 500 and ecart_y < 150
+        if voit_joueur and abs(ecart_x) > 10:
+            self._direction = "right" if ecart_x > 0 else "left"
+        sens = 1 if self._direction == "right" else -1
 
-        if now >= self._next_direction_change:
-            self._direction = random.choice(["left", "right"])
-            self._next_direction_change = now + random.randint(50, 800)
+        # Il frappe s'il est assez près, une fois par seconde
+        if voit_joueur and abs(ecart_x) < 55 and ecart_y < 60 and now - self._attacking_start_time > 1000:
+            self._attacking = True
+            self._attacking_start_time = now
+            joueur.prendre_degats(self._degats, sens)
+        if now - self._attacking_start_time > 250:
+            self._attacking = False
 
-        self.seDeplacer()
+        # Il avance, sauf au bord du vide
+        vitesse = 4 if voit_joueur else 2
+        if now < self._ralenti_fin:
+            vitesse = 1
+        pieds = self._rect.right if sens > 0 else self._rect.left - 10
+        devant = pygame.Rect(pieds, self._rect.bottom, 10, 10)
+        vide = self._au_sol and not any(devant.colliderect(t.rect) for t in tiles)
+        if vide or self._attacking or (voit_joueur and abs(ecart_x) < 45):
+            vitesse = 0
+        avant = self._rect.x
+        self.bouger(vitesse * sens, tiles)
+        if not voit_joueur and self._rect.x == avant and self._au_sol:
+            self._direction = "left" if sens > 0 else "right"
 
         if now - self._last_anim_time > self._anim_delay:
             self._anim_index = (self._anim_index + 1) % 2
             self._last_anim_time = now
-        if self._direction == "left":
-            self._surface = self._idle_left[self._anim_index]
-        else:
-            self._surface = self._idle_right[self._anim_index]
-
+        if self._hit and now - self._hit_time >= self._hit_duration:
+            self._hit = False
+        gauche = self._direction == "left"
         if self._hit:
-            if now - self._hit_time < self._hit_duration:
-                if self._direction == "left":
-                    self._surface = self._hit_left
-                elif self._direction == "right":
-                    self._surface = self._hit_right
-            else:
-                self.hit = False
+            self._surface = self._hit_left if gauche else self._hit_right
+        elif self._attacking:
+            self._surface = self._attack_left if gauche else self._attack_right
+        else:
+            self._surface = (self._idle_left if gauche else self._idle_right)[self._anim_index]
+
