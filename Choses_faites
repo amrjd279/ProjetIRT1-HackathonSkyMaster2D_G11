@@ -1,0 +1,16 @@
+Daniel Herman
+
+Lundi :
+    création du menu pause ( que la surface )
+
+Mardi :
+    modification du menu pause, quand on appuie sur esc ca apparait quand on reappuie ca disparait, titre,
+    bouton pour revenir au menu principal un autre bouton pour aller dans options
+    -> titre une surface qui representera une image volume, pourcentage qui representera la valeur du volume
+        bouton pour revenir en arriere
+
+Mercredi :
+    modification du menu principal, qd on demarre main.py direct on est dans le menu principal,
+    creation bouton play, options, quitter ( penser a mettre les images ), quand on appuie sur play
+    direct on est dans le jeu ca ferme la fenetre menu principal, quant on appuie sur options on est dans les options
+    meme mecanique que avec options pause, quand on appuie sur bouton quitter on quitte le jeu
