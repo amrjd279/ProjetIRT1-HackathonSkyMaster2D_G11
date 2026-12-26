@@ -39,7 +39,7 @@ def nappe(largeur, hauteur, couleur, densite, graine):
         tache = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
         for k in range(r, 0, -1):
             pygame.draw.circle(tache, (*couleur, int(34 * (1 - k / r))), (r, r), k)
-        x, y = hasard.randrange(240), int(hasard.triangular(r * 0.8, 60 - r * 0.6, 40))
+        x, y = hasard.randrange(240), int(hasard.triangular(r * 0.8, 60 - r, 34))
         for decalage in (-240, 0, 240):
             petit.blit(tache, (x - r + decalage, y - r))
     return pygame.transform.smoothscale(petit, (largeur, hauteur)).convert_alpha()
@@ -52,16 +52,18 @@ class Effets:
         "glace": [(210, 240, 255), (120, 190, 255), (50, 110, 200), (15, 40, 90)],
         "force": [(210, 200, 255), (140, 120, 255), (80, 60, 190), (25, 20, 70)],
         "temps": [(230, 230, 210), (160, 165, 160), (90, 95, 100), (30, 32, 36)],
+        "poison": [(190, 255, 150), (110, 220, 80), (50, 130, 40), (16, 50, 14)],
         "or": [(255, 225, 140), (230, 170, 70), (140, 90, 30), (50, 30, 10)],
     }
 
-    def __init__(self):
+    def __init__(self, zone):
+        self.zone = zone
         self.particules = []
         self.lumieres = []
         self.ondes = []
         self.secousse = 0
-        self.brume_loin = nappe(VUE_L, 380, (168, 186, 212), 80, 4)
-        self.brume_pres = nappe(VUE_L, 300, (150, 170, 200), 55, 9)
+        self.brume_loin = nappe(VUE_L, 380, zone["brume"], 80, 4)
+        self.brume_pres = nappe(VUE_L, 300, zone["brume"], 55, 9)
         self.flocons = [[random.random() * VUE_L, random.random() * VUE_H, random.choice((0.5, 0.5, 0.8, 0.8, 1.2, 2.2)),
                          random.random() * 6.28] for _ in range(190)]
         self.images_neige = {}
@@ -74,7 +76,7 @@ class Effets:
             self.images_neige[p] = image.convert_alpha()
         # Lumière du soir : bleue, plus sombre sur les bords
         self.ambiance = pygame.Surface((VUE_L // 4, VUE_H // 4)).convert()
-        self.ambiance.fill((68, 78, 106))
+        self.ambiance.fill(zone["ambiance"])
         lueur = pygame.transform.smoothscale(halo(240, (112, 112, 112)), (520, 320))
         self.ambiance.blit(lueur, (-80, -70), special_flags=ADD)
         self.carte = self.ambiance.copy()
@@ -204,6 +206,22 @@ class Effets:
         pygame.transform.smoothscale(self.carte, self.demi_carte.get_size(), self.demi_carte)
         pygame.transform.scale(self.demi_carte, (VUE_L, VUE_H), self.grande_carte)
         ecran.blit(self.grande_carte, (0, 0), special_flags=MULT)
+
+    def dessiner_meteo(self, ecran, dx):
+        """Neige, poussière, spores, vapeur ou braises selon la zone."""
+        genre = self.zone["meteo"]
+        if genre == "neige":
+            self.dessiner_neige(ecran, dx)
+            return
+        temps = pygame.time.get_ticks() / 1000
+        monte = {"braises": -2.4, "vapeur": -1.2, "spores": -0.35, "poussiere": 0.25}[genre]
+        for f in self.flocons[:70 if genre == "poussiere" else 100]:
+            p = f[2]
+            f[0] = (f[0] + math.sin(temps * 0.8 + f[3]) * 0.8 * p - dx * p * 0.7) % (VUE_L + 20)
+            f[1] = (f[1] + monte * p) % (VUE_H + 20)
+            force = 0.5 + 0.5 * math.sin(temps * 2 + f[3] * 3)
+            teinte = {"braises": (230, 100, 30), "vapeur": (70, 58, 44), "spores": (90, 190, 70), "poussiere": (80, 84, 92)}[genre]
+            ajouter_lueur(ecran, f[0] - 10, f[1] - 10, 26 if genre == "vapeur" else 3 + p * 2.4, tuple(int(c * round(force * 4) / 4) for c in teinte))
 
     def dessiner_neige(self, ecran, dx):
         temps = pygame.time.get_ticks() / 1000

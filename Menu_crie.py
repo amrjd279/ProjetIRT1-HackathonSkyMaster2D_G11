@@ -1,9 +1,7 @@
 import pygame
-from map import World, WHITE
 from Cri import *
 #from Joueur import *
 
-screen = pygame.display.set_mode((1920, 1080))
 class Menucri:
     def __init__(self):
 
@@ -29,7 +27,6 @@ class Menucri:
 
         Ne retourne rien
 
-        Peut provoquer une erreur d'indexation si le joueur débloque les cris dans le mauvais ordre
         """
 
         police = pygame.font.Font("assets/fonts/Grand9KPixel.ttf", 20)
@@ -38,49 +35,14 @@ class Menucri:
 
         screen.blit(instructions_affichages,instructions_rect)
 
-        for cri in self.cris:
-            try:
-                #Cri 1
-                if self.cris.index(cri) == id_cri_joueur[0] and self.cris.index(cri) in id_cri_joueur :
-                    surface = pygame.image.load("assets/img/icebreath.png").convert_alpha()
-                    screen.blit(surface,cri.position)
-                    # Affichage nom
-                    cri_1_affichage = police.render(cri.nom, True, (173, 216, 230))
-
-                    cri_1_rect = cri_1_affichage.get_rect(topleft=(90,160))
-
-                    screen.blit(cri_1_affichage,cri_1_rect)
-                # Cri 2
-                if self.cris.index(cri) == id_cri_joueur[1] and self.cris.index(cri) in id_cri_joueur :
-                    surface = pygame.image.load("assets/img/firebreath.png").convert_alpha()
-                    screen.blit(surface,cri.position)
-                    #Affichage nom
-                    cri_2_affichage = police.render(cri.nom, True, (255, 85, 0))
-                    cri_2_rect = cri_2_affichage.get_rect(topleft=(380, 160))
-
-                    screen.blit(cri_2_affichage, cri_2_rect)
-                # Cri 3
-                if self.cris.index(cri) == id_cri_joueur[2] and self.cris.index(cri) in id_cri_joueur :
-                    surface = pygame.image.load("assets/img/fusrodah.png").convert_alpha()
-                    screen.blit(surface,cri.position)
-                    # Affichage nom
-                    cri_3_affichage = police.render(cri.nom, True, (136, 0, 133))
-
-                    cri_3_rect = cri_3_affichage.get_rect(topleft=(730, 160))
-
-                    screen.blit(cri_3_affichage, cri_3_rect)
-                # Cri 4
-                if self.cris.index(cri) == id_cri_joueur[3] and self.cris.index(cri) in id_cri_joueur :
-                    surface = pygame.image.load("assets/img/slowtime.png").convert_alpha()
-                    screen.blit(surface,cri.position)
-                    # Affichage nom
-
-                    cri_4_affichage = police.render(cri.nom, True, (180, 180, 180))
-                    cri_4_rect = cri_4_affichage.get_rect(topleft=(1040, 160))
-
-                    screen.blit(cri_4_affichage, cri_4_rect)
-            except:
-                continue
+        couleurs = [(173, 216, 230), (255, 85, 0), (190, 110, 255), (180, 180, 180)]
+        for i, cri in enumerate(self.cris):
+            if i in id_cri_joueur:
+                screen.blit(cri.surface_image, cri.position)
+                nom = police.render(cri.nom, True, couleurs[i])
+            else:
+                nom = police.render("Pas encore appris", True, (110, 110, 110))
+            screen.blit(nom, nom.get_rect(center=(cri.position[0] + 100, 172)))
 
     def selectionner_cri(self, mouse_buttons, id_cri_joueur):
         """Renvoie le numéro du cri cliqué, ou None."""

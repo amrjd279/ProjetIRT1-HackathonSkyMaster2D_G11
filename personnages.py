@@ -14,6 +14,11 @@ DRAUGR = dict(peau=(98, 108, 104), tissu=(52, 54, 50), cuir=(58, 50, 42), metal=
               cape=None, jambe=(80, 88, 84), barbe=(120, 124, 118), dos=0.36, yeux=(110, 200, 255))
 
 
+AUTOMATE = dict(peau=(150, 112, 58), tissu=(96, 70, 38), cuir=(120, 86, 44), metal=(196, 150, 78), fourrure=(110, 82, 44),
+                cape=None, jambe=(138, 100, 52), barbe=(90, 66, 36), dos=0.12, yeux=(255, 170, 70))
+SEIGNEUR = dict(DRAUGR, tissu=(44, 34, 50), metal=(74, 70, 84), cape=(36, 22, 48), fourrure=(96, 90, 92), dos=0.16, yeux=(255, 90, 60))
+
+
 def ton(c, k):
     return tuple(max(0, min(255, int(v * k))) for v in c)
 
@@ -77,7 +82,7 @@ def epee(s, main, angle):
     capsule(ton(s["metal"], 0.7), (garde[0] + n[0] * 8, garde[1] + n[1] * 8), (garde[0] - n[0] * 8, garde[1] - n[1] * 8), 2, 2)
     avant = pt(main, angle, 50)
     for cote, k in ((1, 1.5), (-1, 0.85)):
-        poly(ton(s["metal"], k), [garde, (garde[0] + n[0] * 3.6 * cote, garde[1] + n[1] * 3.6 * cote),
+        poly(ton(s.get("lame", s["metal"]), k), [garde, (garde[0] + n[0] * 3.6 * cote, garde[1] + n[1] * 3.6 * cote),
                                   (avant[0] + n[0] * 2.6 * cote, avant[1] + n[1] * 2.6 * cote), pointe])
 
 
@@ -145,7 +150,7 @@ def tete(s, t, incline, temps):
     oeil = q(5.4, 0.8)
     rond((18, 14, 12), oeil, 1.8)
     if s["yeux"]:
-        rond((210, 245, 255), oeil, 1.5)
+        rond(ton(s["yeux"], 1.6), oeil, 1.6)
     return oeil
 
 
@@ -232,11 +237,10 @@ def guerrier(s, etat, temps, phase, vitesse, chute, coup):
     return oeil, epaule
 
 
-def mage(temps):
+def mage(temps, robe=(92, 26, 30), boule=(255, 236, 180), incante=0):
     _toile.fill((0, 0, 0, 0))
     x, b = L / 2, SOL
     s = math.sin(temps * 1.6)
-    robe = (92, 26, 30)
     poly(ton(robe, 0.45), [(x - 11, b - 74), (x + 9, b - 74), (x + 19 + s, b), (x - 21, b)])
     for i in range(7):
         poly(ton(robe, 0.65 + 0.2 * (i % 3)), [(x - 8 + i * 2.2, b - 70), (x - 6 + i * 2.2, b - 70), (x - 13 + i * 5 + s * 0.6, b - 1), (x - 17 + i * 5 + s * 0.6, b - 1)])
@@ -253,30 +257,69 @@ def mage(temps):
     poly((205, 205, 200), [(x + 1, b - 77), (x + 12, b - 77), (x + 9, b - 56), (x + 5, b - 60)])
     rond((20, 14, 12), (x + 8.4, b - 82 + s * 0.4), 1.4)
     poly(robe, [(x - 13, b - 72), (x - 14, b - 88), (x - 4, b - 99), (x + 8, b - 94), (x + 4, b - 90), (x - 2, b - 84), (x - 2, b - 72)])
-    rond((255, 236, 180), (baton - 1, b - 108), 4.6)
+    rond(boule, (baton - 1, b - 108), 4.6 + incante * 4)
 
 
-def sortir(gauche, teinte=None):
-    image = pygame.transform.smoothscale(_toile, (L, H))
+def loup(temps, phase, vitesse, bond, poil=(92, 98, 110), oeil_c=(255, 210, 90)):
+    """Bête à quatre pattes tournée vers la droite."""
+    _toile.fill((0, 0, 0, 0))
+    x, b = L / 2, SOL
+    course = min(1, abs(vitesse) / 5)
+    y = b - 40 + math.sin(phase * 2) * 3 * course - (4 if bond else 0)
+    for i, (px, dec, loin) in enumerate(((-24, 0.6, 1), (22, 0, 1), (-28, math.pi + 0.6, 0), (17, math.pi, 0))):
+        a = math.sin(phase * 1.3 + dec) * 0.85 * course
+        if bond:
+            a = 1.1 if px > 0 else -1.1
+        genou = pt((x + px, y + 8), a + (0.25 if px < 0 else -0.1), 17)
+        pied = pt(genou, a - (0.55 if px < 0 else 0.15) - 0.6 * course * max(0, math.cos(phase * 1.3 + dec)), 18)
+        c = ton(poil, 0.55 if loin else 0.95)
+        membre(c, (x + px, y + 6), genou, 7.5 if px < 0 else 6.4, 4)
+        membre(c, genou, pied, 3.8, 2.6)
+        membre(c, pied, (pied[0] + 5, pied[1] + 1), 3, 2.2)
+    queue = pt((x - 32, y - 4), -1.25 - 0.4 * course + math.sin(temps * 4) * 0.12, 30)
+    membre(ton(poil, 0.85), (x - 32, y - 4), queue, 5, 7)
+    membre(poil, (x - 25, y), (x + 4, y + 1), 13, 12)
+    membre(poil, (x + 2, y), (x + 22, y - 3), 13, 16)
+    for i in range(16):                                            # poils du dos et du cou
+        px = x - 32 + i * 4.4
+        capsule(ton(poil, 0.7 + (i * 7 % 5) * 0.16), (px, y - 9 - max(0, i - 9) * 1.1), (px - 7, y - 17 - max(0, i - 8) * 1.9), 2.6, 0.7)
+    tx, ty = x + 38, y - 15 + math.sin(temps * 3) * 0.6
+    membre(poil, (x + 24, y - 6), (tx - 4, ty), 12, 9)
+    membre(poil, (tx - 2, ty), (tx + 5, ty + 1), 9, 7.5)
+    ouvert = 5 if bond else 1.5
+    poly((70, 14, 16), [(tx + 6, ty + 2), (tx + 21, ty + 3), (tx + 18, ty + 5 + ouvert), (tx + 6, ty + 6 + ouvert)])
+    membre(ton(poil, 1.1), (tx + 6, ty), (tx + 20, ty + 1.5), 5, 3)
+    membre(ton(poil, 0.8), (tx + 5, ty + 6 + ouvert), (tx + 16, ty + 5 + ouvert), 2.6, 1.6)
+    rond((14, 12, 14), (tx + 22, ty), 2.2)
+    for d in (10, 14, 18):
+        poly((235, 230, 214), [(tx + d, ty + 3), (tx + d + 2.4, ty + 3), (tx + d + 1.2, ty + 7)])
+    for d in (-6, 0):
+        poly(ton(poil, 0.6 if d else 0.95), [(tx + d - 3, ty - 5), (tx + d - 5, ty - 18), (tx + d + 4, ty - 7)])
+    rond(oeil_c, (tx + 6, ty - 2.4), 1.8)
+    return tx + 6 - x, ty - 2.4 - b
+
+
+def sortir(gauche, teinte=None, taille=1):
+    image = pygame.transform.smoothscale(_toile, (int(L * taille), int(H * taille)))
     if teinte:
         image.fill((*teinte, 0), special_flags=pygame.BLEND_RGBA_ADD)
     return pygame.transform.flip(image, True, False) if gauche else image
 
 
-def dessiner_guerrier(ecran, s, x, y, gauche, etat, temps, phase=0, vitesse=0, chute=0, coup=None, teinte=None, mort=None):
+def dessiner_guerrier(ecran, s, x, y, gauche, etat, temps, phase=0, vitesse=0, chute=0, coup=None, teinte=None, mort=None, taille=1):
     """x, y : position des pieds à l'écran. Renvoie la position de l'œil."""
     if not -150 < x < ecran.get_width() + 150:
         return None
     oeil, epaule = guerrier(s, etat, temps, phase, abs(vitesse), chute, coup)
-    image = sortir(gauche, teinte)
+    image = sortir(gauche, teinte, taille)
     if mort is not None:                                   # il bascule en arrière puis s'efface
         angle = 88 * min(1, mort * 3) ** 2
         image = pygame.transform.rotate(image, -angle if gauche else angle)
         image.set_alpha(int(255 * min(1, 2.2 - mort * 2.2)))
-        pivot = pygame.Vector2(0, H / 2 - SOL + 6).rotate(angle if gauche else -angle)
+        pivot = pygame.Vector2(0, (H / 2 - SOL + 6) * taille).rotate(angle if gauche else -angle)
         ecran.blit(image, image.get_rect(center=(x + pivot.x, y + pivot.y)))
         return None
-    ecran.blit(image, (x - L // 2, y - SOL))
+    ecran.blit(image, (x - L * taille / 2, y - SOL * taille))
     sens = -1 if gauche else 1
     if coup is not None and 0.08 < coup < 0.75:            # traînée de l'arme
         trace = pygame.Surface((L, H))
@@ -289,8 +332,10 @@ def dessiner_guerrier(ecran, s, x, y, gauche, etat, temps, phase=0, vitesse=0, c
                                 [pt(epaule, a, 50 + i), pt(epaule, a, 88), pt(epaule, a2, 88), pt(epaule, a2, 51 + i)])
         if gauche:
             trace = pygame.transform.flip(trace, True, False)
-        ecran.blit(trace, (x - L // 2, y - SOL), special_flags=pygame.BLEND_RGB_ADD)
-    return x + (oeil[0] - L / 2) * sens, y + oeil[1] - SOL
+        if taille != 1:
+            trace = pygame.transform.smoothscale(trace, image.get_size())
+        ecran.blit(trace, (x - L * taille / 2, y - SOL * taille), special_flags=pygame.BLEND_RGB_ADD)
+    return x + (oeil[0] - L / 2) * sens * taille, y + (oeil[1] - SOL) * taille
 
 
 def ombre(ecran, x, y, largeur=70):

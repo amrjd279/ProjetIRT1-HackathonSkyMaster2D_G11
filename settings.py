@@ -15,6 +15,7 @@ world_map = [
 
 tile_size = 100
 WIDTH, HEIGHT = 1920,  1080
+TOUT_DEBLOQUER = False      # True : tous les niveaux sont ouverts (pratique pour une démonstration)
 
 """
 QUI : Amr Jaddad
@@ -27,4 +28,5 @@ Attributs :
 - tile_size : taille d'une tuile
 - WIDTH : largeur de la fenêtre
 - HEIGHT : hauteur de la fenêtre
+- TOUT_DEBLOQUER : ouvre tous les niveaux
 """
