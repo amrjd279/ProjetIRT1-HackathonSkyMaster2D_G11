@@ -1,6 +1,5 @@
 import pygame
 import random
-import Menu_crie
 from settings import WIDTH, HEIGHT
 pygame.init()
 resolution = (WIDTH, HEIGHT)
@@ -176,7 +175,7 @@ class Joueur(Entite, pygame.sprite.Sprite):
 
         
 
-    def update(self, keys):
+    def update(self, keys, pnj=None):
         """
         Amand Lucas - 20-05-2025
         Fonction pour mettre à jour l'état du joueur en fonction des touches pressées.
@@ -184,7 +183,6 @@ class Joueur(Entite, pygame.sprite.Sprite):
         param keys: les touches pressées
         return: Aucun
         """
-        global menu_cri_actif
         moving = False
         now = pygame.time.get_ticks()
         self.sauter()
@@ -193,16 +191,9 @@ class Joueur(Entite, pygame.sprite.Sprite):
             self.dash()
             moving = True  
 
-        if keys[pygame.K_TAB]:
-            if not self._tab_pressed:
-                menu_cri_actif = not menu_cri_actif
-                self._tab_pressed = True
-        else:
-            self._tab_pressed = False
-
-        if keys[pygame.K_e] and player._rect.colliderect(pnj._rect):
+        if keys[pygame.K_e] and pnj is not None and self._rect.colliderect(pnj._rect):
             if not hasattr(self, "_e_pressed") or not self._e_pressed:
-                pnj.retirer_or()
+                pnj.retirer_or(self)
                 self._e_pressed = True
         else:
             self._e_pressed = False
@@ -292,17 +283,17 @@ class Pnj(pygame.sprite.Sprite):
     def rect(self):
         return self._rect
 
-    def retirer_or(self):
+    def retirer_or(self, player):
         if player.gold >= 15 and player._vie < 750:
             player.gold -= 15
             print("Vous avez payé")
             print(player.gold)
-            self.restaurer_vie()
+            self.restaurer_vie(player)
             return True
         else:
             return False
 
-    def restaurer_vie(self):
+    def restaurer_vie(self, player):
         player.vie += 300
         if player.vie >750:
             player.vie = 750

@@ -14,9 +14,20 @@ Skymaster est un metroidvania 2D en pixel art, développé en Python avec la bib
 * **Style visuel** : Skyrim stylisé (couleurs froides, runes, architecture viking).
 
 ## 2. Prérequis
+* Python 3.10 ou plus récent
+* Pygame
 
-* Python 3.8 +
-* Pygame (`pip install pygame`)
+Installer les dépendances :
+
+```powershell
+py -m pip install -r requirements.txt
+```
+
+Lancer le jeu :
+
+```powershell
+py main.py
+```
 
 ## 3. Fonctionnalités requises
 

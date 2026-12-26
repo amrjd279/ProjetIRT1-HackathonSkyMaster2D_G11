@@ -32,7 +32,7 @@ class Menucri:
         Peut provoquer une erreur d'indexation si le joueur débloque les cris dans le mauvais ordre
         """
 
-        police = pygame.font.Font("assets/Fonts/Grand9KPixel.ttf", 20)
+        police = pygame.font.Font("assets/fonts/Grand9KPixel.ttf", 20)
         instructions_affichages = police.render("Appuyez sur TAB pour fermer le menu.",True,(255,255,255))
         instructions_rect = instructions_affichages.get_rect(topleft=(440,5))
 

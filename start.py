@@ -63,6 +63,7 @@ def main():
     STATE_PAUSE = "pause"
     STATE_PLAYING = "playing"
     has_played_sound = False
+    menu_cri_actif = False
 
     current_state = STATE_MENU_PRINCIPAL
     running = True
@@ -89,8 +90,9 @@ def main():
                 ""
             elif event.type == pygame.KEYDOWN:
                 # si on appuie sur esc
-                
-                if event.key == pygame.K_LEFT:
+                if event.key == pygame.K_TAB:
+                    menu_cri_actif = not menu_cri_actif
+                elif event.key == pygame.K_LEFT:
                     world.keyboard_move[0] = -5
                 elif event.key == pygame.K_RIGHT:
                     world.keyboard_move[0] = 5
@@ -153,13 +155,27 @@ def main():
         if current_state == STATE_MENU_PRINCIPAL:
             screen.fill((0, 0, 0))
             menu_principal.draw(screen)
+        elif current_state == STATE_PAUSE:
+            screen.fill((0, 0, 0))
+            world.move_camera()
+            world.draw()
+            screen.blit(pnj._surf, pnj._rect)
+            for j in playerGroupe:
+                screen.blit(j._surface, j._rect)
+            for e in ennemis:
+                screen.blit(e._surface, e._rect)
+
+            voile = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+            voile.fill((0, 0, 0, 120))
+            screen.blit(voile, (0, 0))
+            menu_pause.draw(screen)
         elif current_state == STATE_PLAYING:
             keys = pygame.key.get_pressed()
             mouse_buttons = pygame.mouse.get_pressed()
             screen.fill((0, 0, 0))
             world.move_camera()
             world.draw()
-            player.update(keys)
+            player.update(keys, pnj)
             
 
             # Affichage du PNJ
@@ -180,28 +196,10 @@ def main():
                         e.attaque(player)
 
             # Affichage et gestion du menu cri si actif
-            if 'menu_cri_actif' in globals() and menu_cri_actif:
+            if menu_cri_actif:
                 screen.blit(menu_cri.surf, menu_cri.rect)
                 menu_cri.afficher_cri(player._liste_cri_joueur, screen)
                 menu_cri.selectionner_cri(mouse_buttons, player._liste_cri_joueur)
-            elif current_state == STATE_PAUSE:
-                # Affiche d'abord le jeu
-                screen.fill((0, 0, 0))
-                world.move_camera()
-                world.draw()
-                # Ajoute un voile semi-transparent
-                voile = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-                voile.fill((0, 0, 0, 120))  # 120 = transparence (0=transparent, 255=opaque)
-                screen.blit(voile, (0, 0))
-                # Puis le menu pause par desus
-                menu_pause.draw(screen)
-
-            keys = pygame.key.get_pressed()
-            mouse_buttons = pygame.mouse.get_pressed()
-
-        # Mise à jour du joueur
-        
-
         pygame.display.flip()
         clock.tick(60)
     pygame.quit()
